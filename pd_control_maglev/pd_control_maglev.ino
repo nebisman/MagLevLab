@@ -30,7 +30,7 @@ float beta =1; // ganancia de la referencia, dejar en 1.
 
 // ---- parametros que define el usuario ----
 constexpr float phi_m = 50.0;          // margen de fase deseado, dejar fijo
-constexpr float frec_cruce_wg = 53.0;  // (AJUSTAR) alrededor de 1.7*sqrt(2g / x0) = 31.3 rad/s, donde g=9.81 m/s^2 y x0=20, el punto de operación )
+constexpr float frec_cruce_wg = 53.0;  // (AJUSTAR) alrededor de 1.7*sqrt(2g/x0) = 1.7*31.3 = 53 rad/s, con g = 9.81 m/s^2 y x0 = 0.020 m (20 mm, el punto de operación)
 constexpr float kp = 1.0;              // constante proporcional (AJUSTAR)
 
 
@@ -78,7 +78,7 @@ static void controlTask(void *pvParameters) {
 
     // Aqui configuro cada cuanto se repite la tarea
 
-    const TickType_t taskInterval = 1000*h;  // repetimos la tarea cada tiempo de muestreo en milisegundos = 1000*0.01= 100ms
+    const TickType_t taskInterval = 1000*h;  // repetimos la tarea cada tiempo de muestreo en milisegundos = 1000*0.002 = 2 ms
      
 
 
@@ -94,21 +94,26 @@ static void controlTask(void *pvParameters) {
  /** state variables for the PID */
     static float y_ant = 0;      //  past output
     //static float I = 0;          // Integral action
+    bool primera = true;         // primera iteracion del lazo
 
     TickType_t xLastWakeTime = xTaskGetTickCount();
 
-    // prototipo de una tarea repetitiva   
+    // prototipo de una tarea repetitiva
     for (;;) {
 
-            // arranque sin salto: x[0] = y[0], asi la primera salida es w[0] = k*y[0]
-
-       
        // leemos el cambio en el encoder y lo sumamos a la referencia
        // reference = readPot(); hacer una función que retorne la distancia en mm medida desde un slider cuando ya haya funcionado
 
-       // leemos el valor actual del ángulo
+       // leemos la distancia actual
        y = readDistance(current_sat);
-       
+
+       // arranque sin salto: y_ant = y[0], asi la accion derivativa empieza en cero; con y_ant = 0
+       // la primera muestra daria D = -bd*y[0], unos -127 mA con los valores por defecto
+       if (primera) {
+           y_ant = y;
+           primera = false;
+       }
+
        P = kp*(beta*reference - y); // proportional actions
        D =  ad*D - bd*(y - y_ant); // derivative action
        current =  P + D  + op_current; // control signal

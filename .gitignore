@@ -1,0 +1,35 @@
+# KiCad
+*.lck
+fp-info-cache
+*-backups/
+.history/
+*.kicad_prl
+*.bak
+*.bck
+*-save.pro
+*-save.kicad_pcb
+_autosave-*
+\#auto_saved_files#
+
+# Arduino / build
+build/
+*.bin
+*.elf
+*.hex
+*.map
+
+# Sistema / editores
+.DS_Store
+.vscode/
+*~
+instructions
+instructions/
+
+# LaTeX (archivos auxiliares; el PDF si se versiona)
+*.aux
+*.log
+*.out
+*.toc
+*.synctex.gz
+*.fdb_latexmk
+*.fls

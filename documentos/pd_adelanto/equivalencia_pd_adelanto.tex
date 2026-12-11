@@ -1,0 +1,425 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[spanish,es-nodecimaldot,es-tabla,es-noshorthands]{babel}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepgfplotslibrary{groupplots}
+\usetikzlibrary{babel}
+\usepackage[hidelinks]{hyperref}
+
+% Numeros calculados por verificacion_pd_adelanto.py
+\input{valores.tex}
+
+\newcommand{\gr}{^{\circ}}
+\newcommand{\wgc}{\omega_{gc}}
+\newcommand{\phic}{\varphi_c}
+\newcommand{\phim}{\varphi_m}
+\newcommand{\Tf}{T_f}
+
+\title{Equivalencia entre el controlador PD con filtro derivativo\\
+       y el compensador de adelanto}
+\author{MagLevLab}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\section*{Planteamiento}
+
+Se comparan el controlador PD con filtro en la acción derivativa
+\begin{equation}
+  C(s) = k_p + \frac{k_d\,s}{\frac{k_d}{N}\,s + 1}
+  \label{eq:pd}
+\end{equation}
+y el compensador de adelanto
+\begin{equation}
+  C'(s) = k\,\frac{a\,T\,s + 1}{T\,s + 1}, \qquad a > 1,\; T > 0 .
+  \label{eq:lead}
+\end{equation}
+En \eqref{eq:pd} la constante de tiempo del filtro derivativo es $\Tf = k_d/N$.
+
+
+%======================================================================
+\section{Del compensador de adelanto al PD}
+%======================================================================
+
+\subsection{Igualación de coeficientes}
+
+Si se escribe \eqref{eq:pd} como una sola fracción,
+\begin{equation}
+  C(s) = \frac{k_p\bigl(\frac{k_d}{N}s+1\bigr) + k_d\,s}{\frac{k_d}{N}s+1}
+       = k_p\,\frac{k_d\bigl(\frac{1}{k_p}+\frac{1}{N}\bigr)s + 1}{\frac{k_d}{N}\,s+1}.
+  \label{eq:pd-fraccion}
+\end{equation}
+Las expresiones \eqref{eq:lead} y \eqref{eq:pd-fraccion} tienen la misma estructura (ganancia por
+cociente de polinomios de primer grado con término independiente igual a 1), y esa representación
+es única. Al igualar término a término se obtiene
+\begin{equation}
+  k = k_p, \qquad T = \frac{k_d}{N}, \qquad
+  a\,T = \frac{k_d}{k_p} + \frac{k_d}{N} = \frac{k_d}{k_p} + T .
+  \label{eq:identificacion}
+\end{equation}
+De la última igualdad, $k_d = k_p\,T(a-1)$, y de la segunda, $N = k_d/T$. Resulta:
+
+\begin{equation}
+  \boxed{\;k_p = k, \qquad k_d = k\,T\,(a-1), \qquad N = k\,(a-1)\;}
+  \label{eq:lead2pd}
+\end{equation}
+Y en sentido inverso:
+\begin{equation}
+  k = k_p, \qquad a = 1 + \frac{N}{k_p}, \qquad T = \frac{k_d}{N}.
+  \label{eq:pd2lead}
+\end{equation}
+
+\subsection{Observaciones}
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Signo.} Con $k_p > 0$, se cumple $a > 1 \iff N > 0$: todo PD con
+        $k_p, k_d, N > 0$ es un adelanto y viceversa. El caso límite $a = 1$ corresponde a
+        $k_d = N = 0$, un control proporcional puro.
+  \item \textbf{Ganancias extremas.} $C(0) = k_p = k$ y $C(\infty) = k_p + N = k\,a$. Así,
+        $N$ es el aumento de la ganancia en alta frecuencia y $a = C(\infty)/C(0)$.
+  \item \textbf{Unidades de $N$.} Como $k_d/N$ es un tiempo, $N$ tiene las unidades de $k_p$; no es
+        el factor adimensional de la forma estándar
+        $k_p\bigl(1 + \frac{T_d s}{(T_d/\tilde N)s+1}\bigr)$ con $T_d = k_d/k_p$.
+        Ambos se relacionan por
+        \[
+          \tilde N = \frac{N}{k_p} = a - 1, \qquad T_d = T\,(a-1).
+        \]
+  \item \textbf{Cero, polo y fase máxima.} El cero está en $-1/(aT)$, el polo en
+        $-1/T = -N/k_d$, y
+        \[
+          \sin\varphi_{\max} = \frac{a-1}{a+1} = \frac{N}{2k_p+N}, \qquad
+          \omega_{\max} = \frac{1}{T\sqrt a}, \qquad
+          \lvert C(j\omega_{\max})\rvert = k\sqrt a .
+        \]
+\end{itemize}
+
+\subsection{Valores numéricos para \texorpdfstring{$k = 1$, $T = 1$}{k = 1, T = 1}}
+
+Con $k = T = 1$, la expresión \eqref{eq:lead2pd} da $k_p = 1$ y $k_d = N = a-1$, y se puede comprobar
+directamente que
+\[
+  C(s) = 1 + \frac{(a-1)\,s}{s+1} = \frac{a\,s+1}{s+1} = C'(s).
+\]
+La tabla~\ref{tab:k1T1} reúne los valores. La respuesta en frecuencia de ambas formas, evaluada
+numéricamente en $\omega\in[10^{-3},10^{3}]$, coincide con un error relativo menor que $10^{-15}$.
+
+\begin{table}[H]
+  \centering
+  \caption{Parámetros del PD equivalente para $k = 1$ y $T = 1$\,s. Las tres últimas columnas
+           describen el adelanto que realizan.}
+  \label{tab:k1T1}
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabular}{c ccc cc ccc}
+    \toprule
+    $a$ & $k_p$ & $k_d$ [s] & $N$ & $\Tf = k_d/N$ [s] & $C(\infty)=k_p+N$
+        & $\varphi_{\max}$ & $\omega_{\max}$ [rad/s] & $\lvert C(j\omega_{\max})\rvert$ \\
+    \midrule
+     2 & 1 & 1 & 1 & 1 &  2 & $\TabPhimaxDos\gr$   & \TabWmaxDos   & \TabCmaxDos   \\
+     5 & 1 & 4 & 4 & 1 &  5 & $\TabPhimaxCinco\gr$ & \TabWmaxCinco & \TabCmaxCinco \\
+    10 & 1 & 9 & 9 & 1 & 10 & $\TabPhimaxDiez\gr$  & \TabWmaxDiez  & \TabCmaxDiez  \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+%======================================================================
+\section{Diseño a partir del margen de fase y la frecuencia de cruce}
+%======================================================================
+
+\subsection{Especificación}
+
+Sea $G(s)$ la planta y $L(s) = C(s)\,G(s)$ la ganancia de lazo. Pedir un margen de fase $\phim$ en
+la frecuencia de cruce de ganancia $\wgc$ equivale a
+\[
+  \lvert C(j\wgc)\rvert\,\lvert G(j\wgc)\rvert = 1, \qquad
+  \angle C(j\wgc) + \angle G(j\wgc) = -180\gr + \phim ,
+\]
+o sea, a que el controlador tome en $\wgc$ un valor complejo dado:
+\begin{equation}
+  C(j\wgc) = M\,e^{j\phic}, \qquad
+  M = \frac{1}{\lvert G(j\wgc)\rvert}, \qquad
+  \phic = \phim - 180\gr - \angle G(j\wgc).
+  \label{eq:spec}
+\end{equation}
+$\phic$ es la fase que debe aportar el controlador en $\wgc$. La especificación da dos ecuaciones
+reales para tres incógnitas ($k_p$, $k_d$, $N$), así que queda un grado de libertad. La elección
+clásica, que se usa en este documento, sitúa el máximo de fase del adelanto justo en $\wgc$
+($\varphi_{\max} = \phic$, $\omega_{\max} = \wgc$). Es la que necesita el menor cociente
+$a = C(\infty)/C(0)$ para aportar $\phic$.
+
+\subsection{Secuencia de pasos}
+
+\begin{enumerate}[label=\textbf{Paso \arabic*.}, leftmargin=*, itemsep=3pt]
+  \item Evaluar la planta en $\wgc$: $M = 1/\lvert G(j\wgc)\rvert$ y $\angle G(j\wgc)$.
+        Debe usarse la fase \emph{continua} (desenrollada desde baja frecuencia); por ejemplo,
+        $-180\gr$ y no $+180\gr$ para $G = K/(s^2-p^2)$.
+  \item Fase requerida: $\phic = \phim - 180\gr - \angle G(j\wgc)$. Debe cumplirse
+        $0 < \phic < 90\gr$ (véase la sección~\ref{sec:restricciones}).
+  \item Cociente del adelanto: $\displaystyle a = \frac{1+\sin\phic}{1-\sin\phic}$.
+  \item Constante de tiempo: $\displaystyle T = \frac{1}{\wgc\sqrt a}$ \quad (máximo de fase en $\wgc$).
+  \item Ganancia: $\displaystyle k = \frac{M}{\sqrt a}$ \quad (porque $\lvert C(j\omega_{\max})\rvert = k\sqrt a = M$).
+  \item Conversión con \eqref{eq:lead2pd}: $k_p = k$, $k_d = k\,T\,(a-1)$, $N = k\,(a-1)$.
+  \item Verificar el cruce y el margen sobre el diagrama de Bode de $L$, y los polos de lazo
+        cerrado (indispensable si la planta es inestable en lazo abierto).
+\end{enumerate}
+
+\subsection{Fórmulas cerradas}
+
+Al sustituir los pasos 3 a 5 en \eqref{eq:lead2pd}, con $\sqrt a = (1+\sin\phic)/\cos\phic$ y
+$a-1 = 2\sin\phic/(1-\sin\phic)$, se obtiene directamente:
+\begin{equation}
+  \boxed{\;
+  k_p = M\,\frac{1-\sin\phic}{\cos\phic}, \qquad
+  k_d = \frac{2M\sin\phic}{\wgc\,(1+\sin\phic)}, \qquad
+  N = 2M\tan\phic
+  \;}
+  \label{eq:cerradas}
+\end{equation}
+con $M$ y $\phic$ dados por \eqref{eq:spec}. Además, $\Tf = k_d/N = 1/(\wgc\sqrt a)$,
+$k_p+N = M\sqrt a$ y $(1-\sin\phic)/\cos\phic = \tan(45\gr-\phic/2)$.
+
+
+\subsection{Restricciones prácticas}\label{sec:restricciones}
+
+\begin{itemize}[leftmargin=*]
+  \item Si $\phic \le 0$, no hace falta adelanto: basta una ganancia o un atraso.
+  \item Cuando $\phic \to 90\gr$, $a\to\infty$ y $N = 2M\tan\phic\to\infty$. En la práctica se
+        usa $\phic \lesssim 60\gr$--$65\gr$ ($a \lesssim 14$--$20$); si se necesita más fase, se
+        reduce $\wgc$ o se usan dos etapas de adelanto.
+  \item La ganancia en alta frecuencia $k_p+N = M\sqrt a$ multiplica el ruido de medición. En
+        la implementación discreta, el polo del filtro $N/k_d = \wgc\sqrt a$ debe quedar bastante por
+        debajo de la frecuencia de Nyquist $\pi/h$.
+  \item Si la planta es inestable en lazo abierto, el margen de fase no basta para garantizar
+        estabilidad: el criterio de Nyquist exige además el número correcto de rodeos. Hay que
+        comprobar los polos de lazo cerrado.
+\end{itemize}
+
+
+\subsubsection*{Ejemplo: planta tipo levitador \texorpdfstring{$G(s) = \dfrac{K}{s^2-p^2}$}{G(s) = K/(s²-p²)}}
+
+En el modelo linealizado de un levitador, el polo inestable está en $s = +p$. Como
+$G(j\omega) = -K/(\omega^2+p^2)$ es real y negativo, $\angle G = -180\gr$ a toda frecuencia y
+por tanto $\phic = \phim$: \emph{el adelanto debe aportar exactamente el margen de fase pedido}.
+Con $M = (\wgc^2+p^2)/K$ y $\phim = 45\gr$ se tiene
+\[
+  \frac{1-\sin 45\gr}{\cos 45\gr} = \frac{\sin 45\gr}{1+\sin 45\gr} = \sqrt2-1,
+  \qquad a = 3+2\sqrt2,
+\]
+y las fórmulas \eqref{eq:cerradas} quedan:
+\[
+  k_p = (\sqrt2-1)\,\frac{\wgc^2+p^2}{K}, \qquad
+  k_d = 2(\sqrt2-1)\,\frac{\wgc^2+p^2}{K\,\wgc}, \qquad
+  N = 2\,\frac{\wgc^2+p^2}{K}.
+\]
+Para el cálculo numérico se usan valores ilustrativos (no identificados del equipo):
+$K = 1000$, $p = 20$ rad/s y $\wgc = 40$ rad/s.
+
+\begin{table}[H]
+  \centering
+  \caption{Ejemplo B: diseño paso a paso.}
+  \label{tab:ejB}
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabular}{l l l}
+    \toprule
+    Paso & Cálculo & Valor \\
+    \midrule
+    1 & $M = (\wgc^2+p^2)/K = 2000/1000$ & $\EjBM$ \\
+      & $\angle G(j40)$ & $\EjBAngG\gr$ \\
+    2 & $\phic = 45\gr - 180\gr + 180\gr$ & $\EjBPhic\gr$ \\
+    3 & $a = (1+\sin\phic)/(1-\sin\phic) = 3+2\sqrt2$ & $\EjBA$ \\
+    4 & $T = 1/(40\sqrt a)$ & $\EjBT$ s \\
+    5 & $k = M/\sqrt a$ & $\EjBK$ \\
+    6 & $k_p = k$,\; $k_d = kT(a-1)$,\; $N = k(a-1)$
+      & $k_p = \EjBKp$, \; $k_d = \EjBKd$, \; $N = \EjBN$ \\
+    \midrule
+    \eqref{eq:cerradas} & fórmulas cerradas & mismos valores (diferencia $< 10^{-12}$) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    \begin{groupplot}[
+        group style={group size=1 by 2, vertical sep=0.6cm, xlabels at=edge bottom,
+                     xticklabels at=edge bottom},
+        width=0.85\textwidth, height=5.2cm, xmode=log, grid=major,
+        xmin=1, xmax=1e4, xlabel={$\omega$ [rad/s]},
+        legend cell align=left, legend style={font=\small}]
+      \nextgroupplot[ylabel={Magnitud [dB]}, ymin=-100, ymax=20, ytick distance=20,
+                     legend pos=south west]
+        \addplot[gray, dashed, thick] table[x=w, y=magG] {bode_ejB.dat};
+        \addplot[blue, thick] table[x=w, y=magL] {bode_ejB.dat};
+        \addplot[black, thin] coordinates {(1,0) (1e4,0)};
+        \addplot[red, dashed] coordinates {(40,-100) (40,20)};
+        \legend{$G$, $L = C\,G$}
+      \nextgroupplot[ylabel={Fase [$^\circ$]}, ymin=-190, ymax=-120, ytick={-180,-160,-135}]
+        \addplot[gray, dashed, thick] table[x=w, y=phaseG] {bode_ejB.dat};
+        \addplot[blue, thick] table[x=w, y=phaseL] {bode_ejB.dat};
+        \addplot[red, dashed] coordinates {(40,-190) (40,-120)};
+        \draw[<->, thick, red!70!black] (axis cs:40,-180) -- (axis cs:40,-135)
+             node[midway, right, font=\small, fill=white, inner sep=1pt] {$\phim = 45^\circ$};
+    \end{groupplot}
+  \end{tikzpicture}
+  \caption{Ejemplo B. La fase de la planta es $-180\gr$ a toda frecuencia; el adelanto, con su
+           máximo en $\wgc = 40$ rad/s, aporta los $45\gr$ del margen.}
+  \label{fig:bodeB}
+\end{figure}
+
+%======================================================================
+\section{Representación de estado discreta con la transformación bilineal}\label{sec:discreta}
+%======================================================================
+
+\subsection{Estructura del lazo}
+
+El controlador discreto recibe la salida de la planta $y[n]$ y entrega $w[n]$, con
+\begin{equation}
+  x[n+1] = A_d\,x[n] + B_d\,y[n], \qquad w[n] = C_d\,x[n] + D_d\,y[n],
+  \label{eq:ss}
+\end{equation}
+donde $w[n]$ es la versión discreta de $C'(s)$ aplicada a $y$. Su función de transferencia es
+$C_d(z) = W(z)/Y(z)$, donde $z$ es la variable de la transformada Z. La señal de control es
+\begin{equation}
+  u[n] = k\,\beta\,r[n] - w[n].
+  \label{eq:ley}
+\end{equation}
+$u[n]$ es una desviación respecto al equilibrio: a la bobina se aplica
+$i[n] = i_{\mathrm{op}} + u[n]$, saturada (\texttt{op\_current} en el firmware).
+
+\paragraph{Peso de la referencia $\beta$.} Como $w[n]$ contiene el término $k\,y[n]$, la ley
+\eqref{eq:ley} equivale a
+\[
+  u = k\,(\beta\,r - y) - (\text{acción derivativa sobre } y),
+\]
+que es el PD con ponderación de la referencia. $\beta$ es el mismo parámetro \texttt{beta} de los
+dos firmwares: \texttt{pd\_control\_maglev} calcula \texttt{P = kp*(beta*reference - y)} y
+\texttt{adelanto\_control\_maglev} calcula \texttt{u = k*beta*reference - w}. Con $\beta = 1$, la acción proporcional
+actúa sobre el error $r - y$, y en el equilibrio $y = r$ se tiene $u = 0$. Si se escribiera
+$u = \beta\,r - w$, el peso efectivo de la referencia sería $\beta/k$, distinto del \texttt{beta}
+del firmware salvo cuando $k = 1$. Por eso la referencia se multiplica por $k$.
+
+\subsection{Transformación bilineal}
+
+La transformación bilineal (Tustin) sustituye
+\begin{equation}
+  s = c\,\frac{z-1}{z+1}, \qquad c = \frac{2}{h},
+  \label{eq:tustin}
+\end{equation}
+donde $h$ es el período de muestreo. Si se reemplaza en \eqref{eq:lead} y se escribe
+$\tau = c\,T$, queda
+\begin{equation}
+  C_d(z) = k\,\frac{(a\tau+1)\,z - (a\tau-1)}{(\tau+1)\,z - (\tau-1)}
+         = D_d + \frac{G_d}{z - A_d},
+  \label{eq:Cz}
+\end{equation}
+con
+\[
+  A_d = \frac{\tau-1}{\tau+1}, \qquad
+  D_d = k\,\frac{a\tau+1}{\tau+1}, \qquad
+  G_d = -\frac{2k\,\tau\,(a-1)}{(\tau+1)^2}.
+\]
+$G_d$ es el residuo: $G_d = k\bigl[(1-a\tau)(\tau+1) + (a\tau+1)(\tau-1)\bigr]/(\tau+1)^2$. El polo
+discreto es $A_d$ y el cero es $(a\tau-1)/(a\tau+1)$.
+
+\subsection{Representación de estado}
+
+Para un sistema de primer orden, cualquier par con $B_d\,C_d = G_d$ realiza \eqref{eq:Cz}.
+Se elige $B_d = 1 - A_d$: así el estado $x$ es la salida $y$ filtrada por un pasabajos de
+ganancia unitaria en continua. Con $c = 2/h$:
+\begin{equation}
+  \boxed{\;
+  A_d = \frac{2T-h}{2T+h}, \quad
+  B_d = \frac{2h}{2T+h}, \quad
+  C_d = -\frac{2kT(a-1)}{2T+h}, \quad
+  D_d = k\,\frac{2aT+h}{2T+h}
+  \;}
+  \label{eq:ssd}
+\end{equation}
+En términos del PD ($k = k_p$, $T = \Tf = k_d/N$, $kT(a-1) = k_d$) y con
+$\gamma = 2k_d/(2\Tf+h)$:
+\begin{equation}
+  \begin{gathered}
+    A_d = \frac{2\Tf-h}{2\Tf+h}, \qquad B_d = 1 - A_d, \qquad C_d = -\gamma, \qquad D_d = k_p + \gamma ,\\[4pt]
+    w[n] = k_p\,y[n] + \gamma\,\bigl(y[n] - x[n]\bigr).
+  \end{gathered}
+  \label{eq:ssd-pd}
+\end{equation}
+La acción derivativa es $\gamma\,(y - x)$, la diferencia entre la salida y su versión filtrada.
+
+
+
+\subsection{Implementación en el firmware}\label{sec:firmware}
+
+La carpeta \texttt{adelanto\_control\_maglev} contiene un firmware para la ESP32-S3 que implementa
+\eqref{eq:ss}, \eqref{eq:ley} y \eqref{eq:ssd}. Sus datos de entrada son $k$, $\phim$ y $\wgc$.
+Como en la sección~2, el adelanto pone su fase máxima, igual a $\phim$, en $\wgc$; esto supone que
+la planta tiene fase $-180\gr$ en esa frecuencia, como el levitador linealizado
+($\phic = \phim$). El valor por defecto $\wgc = \FwWgc$ rad/s es $\approx \FwRazonWgc\sqrt{2g/x_0}$,
+con $x_0 = 20$\,mm el punto de operación. Para la planta $G = K/(s^2-p^2)$ con
+$p = \sqrt{2g/x_0} = \FwPlev$ rad/s, ese valor cumple la condición de estabilidad
+$\wgc > p\sqrt{\sqrt a - 1} = \FwWgcMin$ rad/s del ejemplo~B, siempre que $k$ se ajuste para que el
+cruce caiga en $\wgc$. Las líneas fundamentales del firmware son las siguientes.
+
+\paragraph{Datos de entrada.}
+{\small
+\begin{verbatim}
+constexpr float phi_m = 50.0;          // margen de fase en grados
+constexpr float frec_cruce_wg = 53.0;  // ~1.7*sqrt(2g/x0) rad/s, x0 = 20 mm
+constexpr float k = 1.0;               // constante proporcional (= kp del PD)
+\end{verbatim}
+}
+
+\paragraph{Parámetros calculados} (pasos 3 y 4 de la sección~2 y ecuación~\eqref{eq:ssd}).
+{\small
+\begin{verbatim}
+const float sin_phi = sin(phi_m * DEG_TO_RAD);
+const float a  = (1 + sin_phi) / (1 - sin_phi);    // cociente del adelanto
+const float T  = 1 / (frec_cruce_wg * sqrt(a));    // constante de tiempo en s
+const float Ad = (2*T - h) / (2*T + h);
+const float Bd = 1 - Ad;                           // = 2h/(2T + h)
+const float Cd = -2*k*T*(a - 1) / (2*T + h);
+const float Dd = k - Cd;                           // = k(2aT + h)/(2T + h)
+\end{verbatim}
+}
+$B_d$ y $D_d$ se escriben como $1 - A_d$ y $k - C_d$, que es equivalente a \eqref{eq:ssd}. Así
+las ganancias en continua se cumplen exactamente en \texttt{float}: $x = y$ y $w = k\,y$ en estado
+estacionario. Si se calculan por separado, $A_d + B_d$ difiere de 1 en $\sim 10^{-7}$, y ese
+error, amplificado por $\gamma$, sesga $w$ (en una prueba en la placa con $\wgc = 10$ rad/s, el error de $w$ bajó de
+$3.7\times10^{-4}$ a $3.5\times10^{-5}$ con este cambio).
+
+\paragraph{Lazo de control,} repetido cada $h = 2$\,ms por una tarea de FreeRTOS de prioridad 23
+en el núcleo~1.
+{\small
+\begin{verbatim}
+y = readDistance(current_sat);
+if (primera) {                        // arranque sin salto: x[0] = y[0]
+    x = y;
+    primera = false;
+}
+w = Cd*x + Dd*y;                      // salida del controlador w[n]
+u = k*beta*reference - w;             // senal de control u[n]
+current = op_current + u;             // punto de operacion + desviacion
+current_sat = constrain(current, min_current, max_current);
+writeCurrent(current_sat);
+x = Ad*x + Bd*y;                      // estado x[n+1]
+vTaskDelayUntil(&xLastWakeTime, taskInterval);
+\end{verbatim}
+}
+Como $x$ solo depende de $y$, la saturación de la corriente no produce windup. El firmware
+\texttt{pd\_control\_maglev}, en cambio, implementa el PD con la acción derivativa discretizada
+por Euler hacia atrás (\texttt{ad}, \texttt{bd}).
+
+
+\end{document}
